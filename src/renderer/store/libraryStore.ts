@@ -4,6 +4,7 @@ import { Song, SortField, SortOrder, ViewType } from '@/types/music';
 interface LibraryStore {
   songs: Song[];
   watchedFolderPath: string;
+  watchedFolders: string[];
   isLoading: boolean;
   searchQuery: string;
   sortField: SortField;
@@ -17,6 +18,8 @@ interface LibraryStore {
   updateSong: (songId: string, updatedFields: Partial<Song>) => void;
   removeSong: (filePath: string) => void;
   setWatchedFolder: (folderPath: string) => void;
+  addWatchedFolder: (folderPath: string) => void;
+  removeWatchedFolder: (folderPath: string) => void;
   setIsLoading: (val: boolean) => void;
   setSearchQuery: (query: string) => void;
   setSort: (field: SortField, order?: SortOrder) => void;
@@ -24,13 +27,39 @@ interface LibraryStore {
   getFilteredAndSortedSongs: () => Song[];
 }
 
-const savedFolder = typeof localStorage !== 'undefined' ? localStorage.getItem('tune_watched_folder_v1') || '' : '';
+function loadSavedFolders(): string[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const rawList = localStorage.getItem('tune_watched_folders_v1');
+    if (rawList) {
+      const parsed = JSON.parse(rawList);
+      if (Array.isArray(parsed)) return parsed.filter((f): f is string => typeof f === 'string' && f.length > 0);
+    }
+    const single = localStorage.getItem('tune_watched_folder_v1');
+    return single ? [single] : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistFolders(folders: string[]): void {
+  try {
+    localStorage.setItem('tune_watched_folders_v1', JSON.stringify(folders));
+    localStorage.setItem('tune_watched_folder_v1', folders[0] || '');
+  } catch {
+    // ignore
+  }
+}
+
+const savedFolders = loadSavedFolders();
+const savedFolder = savedFolders[0] || '';
 const savedSortField = (typeof localStorage !== 'undefined' ? localStorage.getItem('tune_sort_field_v1') : null) as SortField || 'fileModified';
 const savedSortOrder = (typeof localStorage !== 'undefined' ? localStorage.getItem('tune_sort_order_v1') : null) as SortOrder || 'desc';
 
 export const useLibraryStore = create<LibraryStore>((set, get) => ({
   songs: [],
   watchedFolderPath: savedFolder,
+  watchedFolders: savedFolders,
   isLoading: false,
   searchQuery: '',
   sortField: savedSortField,
@@ -59,12 +88,35 @@ export const useLibraryStore = create<LibraryStore>((set, get) => ({
   },
 
   setWatchedFolder: (watchedFolderPath: string) => {
-    try {
-      localStorage.setItem('tune_watched_folder_v1', watchedFolderPath);
-    } catch {
-      // ignore
-    }
-    set({ watchedFolderPath });
+    const nextFolders = watchedFolderPath ? [watchedFolderPath] : [];
+    persistFolders(nextFolders);
+    set({ watchedFolderPath, watchedFolders: nextFolders });
+  },
+
+  addWatchedFolder: (folderPath: string) => {
+    if (!folderPath) return;
+    set((state) => {
+      if (state.watchedFolders.includes(folderPath)) {
+        return state;
+      }
+      const nextFolders = [...state.watchedFolders, folderPath];
+      persistFolders(nextFolders);
+      return {
+        watchedFolders: nextFolders,
+        watchedFolderPath: nextFolders[0]
+      };
+    });
+  },
+
+  removeWatchedFolder: (folderPath: string) => {
+    set((state) => {
+      const nextFolders = state.watchedFolders.filter((f) => f !== folderPath);
+      persistFolders(nextFolders);
+      return {
+        watchedFolders: nextFolders,
+        watchedFolderPath: nextFolders[0] || ''
+      };
+    });
   },
 
   setIsLoading: (isLoading: boolean) => set({ isLoading }),

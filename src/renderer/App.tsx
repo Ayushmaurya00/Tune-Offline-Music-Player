@@ -17,6 +17,7 @@ import { ShortcutsModal } from './components/shared/ShortcutsModal';
 import { pickFolder, pickAudioFiles, convertFileListToSongs } from './utils/folderPicker';
 import { useLibraryStore } from './store/libraryStore';
 import { usePlayerStore } from './store/playerStore';
+import { usePlaylistStore } from './store/playlistStore';
 import { extractDominantColor } from './utils/colorExtractor';
 import { recordSongPlay } from './utils/statsTracker';
 import { mediaSessionService } from './services/mediaSession';
@@ -41,8 +42,18 @@ export const App: React.FC = () => {
     'radial-gradient(ellipse at top, rgba(29, 185, 84, 0.12) 0%, transparent 70%)'
   );
 
-  const { songs, setSongs, addSong, updateSong, removeSong, setWatchedFolder, setIsLoading, watchedFolderPath } =
-    useLibraryStore();
+  const {
+    songs,
+    setSongs,
+    addSong,
+    updateSong,
+    removeSong,
+    setWatchedFolder,
+    addWatchedFolder,
+    setIsLoading,
+    watchedFolderPath
+  } = useLibraryStore();
+  const { isCreatePlaylistModalOpen, closeCreatePlaylistModal } = usePlaylistStore();
   const { currentSong, togglePlay, nextTrack, prevTrack, seek, currentTime, playSong, toggleMute, toggleQueue } =
     usePlayerStore();
 
@@ -153,23 +164,44 @@ export const App: React.FC = () => {
       scannedSongs: Song[],
       durationMs: number,
       rejectedCount = 0,
-      rejectedNames: string[] = []
+      rejectedNames: string[] = [],
+      mergeWithExisting = false
     ) => {
-      setWatchedFolder(folderPath);
-      const prevCount = songs.length;
-      const patchedSongs = applyTagOverrides(scannedSongs);
-      setSongs(patchedSongs);
+      if (mergeWithExisting) {
+        addWatchedFolder(folderPath);
+      } else {
+        setWatchedFolder(folderPath);
+      }
 
-      const newSongsCount = Math.max(0, scannedSongs.length - prevCount);
+      const prevCount = songs.length;
+      const patchedIncoming = applyTagOverrides(scannedSongs);
+      const nextSongs = mergeWithExisting
+        ? [
+            ...songs.filter(
+              (existing) =>
+                !patchedIncoming.some((inc) => inc.id === existing.id || inc.filePath === existing.filePath)
+            ),
+            ...patchedIncoming
+          ]
+        : patchedIncoming;
+      setSongs(nextSongs);
+
+      const newSongsCount = Math.max(0, nextSongs.length - prevCount);
       const formatCounts: Record<string, number> = {};
-      for (const s of scannedSongs) {
+      for (const s of nextSongs) {
         const fmt = (s.format || s.fileName.split('.').pop() || 'mp3').toLowerCase();
         formatCounts[fmt] = (formatCounts[fmt] || 0) + 1;
       }
 
+      const activeFolders = useLibraryStore.getState().watchedFolders;
+      const displayPath =
+        activeFolders.length > 1
+          ? `${activeFolders.length} folders (${activeFolders.map((f) => f.split(/[\\/]/).pop() || f).join(', ')})`
+          : folderPath;
+
       setScanResult({
-        folderPath,
-        totalSongs: scannedSongs.length,
+        folderPath: displayPath,
+        totalSongs: nextSongs.length,
         newSongsCount,
         durationMs,
         formatCounts,
@@ -178,7 +210,7 @@ export const App: React.FC = () => {
       });
       setIsScanModalOpen(true);
     },
-    [songs.length, setWatchedFolder, setSongs]
+    [songs, setWatchedFolder, addWatchedFolder, setSongs]
   );
 
   const handleOpenScanSummary = () => {
@@ -202,18 +234,20 @@ export const App: React.FC = () => {
     setIsScanModalOpen(true);
   };
 
-  const handleSelectFolder = async () => {
+  const handleSelectFolder = async (mergeWithExisting?: boolean) => {
     setIsLoading(true);
     const startTime = performance.now();
     try {
       const picked = await pickFolder();
       if (!picked) return;
+      const shouldMerge = mergeWithExisting ?? songs.length > 0;
       applyScanResult(
         picked.folderPath,
         picked.songs,
         performance.now() - startTime,
         picked.rejectedCount,
-        picked.rejectedNames
+        picked.rejectedNames,
+        shouldMerge
       );
       if (window.tuneAPI) {
         await window.tuneAPI.startWatching(picked.folderPath);
@@ -237,7 +271,8 @@ export const App: React.FC = () => {
         merged,
         performance.now() - startTime,
         picked.rejectedCount,
-        picked.rejectedNames
+        picked.rejectedNames,
+        true
       );
     } catch (err) {
       console.error('File selection error:', err);
@@ -255,7 +290,8 @@ export const App: React.FC = () => {
       merged,
       performance.now() - startTime,
       result.rejectedCount,
-      result.rejectedNames
+      result.rejectedNames,
+      true
     );
   };
 
@@ -387,7 +423,8 @@ export const App: React.FC = () => {
         <Sidebar
           onOpenNewPlaylistModal={() => setIsModalOpen(true)}
           onOpenSpotifyModal={() => setIsSpotifyModalOpen(true)}
-          onSelectFolder={handleSelectFolder}
+          onSelectFolder={() => handleSelectFolder(false)}
+          onAddFolder={() => handleSelectFolder(true)}
           onOpenScanSummary={handleOpenScanSummary}
           onOpenShortcuts={() => setIsShortcutsOpen(true)}
         />
@@ -396,7 +433,8 @@ export const App: React.FC = () => {
         <main className="flex-1 flex flex-col bg-transparent overflow-hidden">
           <LibraryView
             onScanFolder={(path, popup) => handleScan(path, popup)}
-            onSelectFolderDialog={handleSelectFolder}
+            onSelectFolderDialog={() => handleSelectFolder(false)}
+            onAddFolderDialog={() => handleSelectFolder(true)}
             onSelectFilesDialog={handleSelectFiles}
             onOpenScanSummary={handleOpenScanSummary}
             onOpenNewPlaylistModal={() => setIsModalOpen(true)}
@@ -427,7 +465,13 @@ export const App: React.FC = () => {
       />
 
       {/* Create Playlist Modal */}
-      <NewPlaylistModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <NewPlaylistModal
+        isOpen={isModalOpen || isCreatePlaylistModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          closeCreatePlaylistModal();
+        }}
+      />
 
       {/* Spotify Playlist Importer Modal */}
       <SpotifyImportModal
@@ -463,7 +507,8 @@ export const App: React.FC = () => {
         onClose={() => setIsScanModalOpen(false)}
         result={scanResult}
         accentColor={accentColor}
-        onChangeFolder={handleSelectFolder}
+        onChangeFolder={() => handleSelectFolder(false)}
+        onAddFolder={() => handleSelectFolder(true)}
         onPlayAll={() => {
           if (songs.length > 0) {
             playSong(songs[0], songs);

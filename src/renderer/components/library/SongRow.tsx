@@ -26,7 +26,7 @@ export const SongRow: React.FC<SongRowProps> = ({
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const [isTagModalOpen, setIsTagModalOpen] = useState(false);
   const { currentSong, isPlaying, playSong, togglePlay, addToQueue, playNext } = usePlayerStore();
-  const { isSongLiked, toggleLikeSong, playlists, addSongToPlaylist } = usePlaylistStore();
+  const { isSongLiked, toggleLikeSong, playlists, addSongToPlaylist, openCreatePlaylistModal } = usePlaylistStore();
 
   const isCurrent = currentSong?.id === song.id;
   const isPlayingThis = isCurrent && isPlaying;
@@ -168,6 +168,7 @@ export const SongRow: React.FC<SongRowProps> = ({
         onPlayNext={() => playNext(song)}
         onAddToQueue={() => addToQueue(song)}
         onAddToPlaylist={(playlistId) => addSongToPlaylist(playlistId, song.id)}
+        onCreatePlaylist={openCreatePlaylistModal}
         onEditTags={() => setIsTagModalOpen(true)}
         onShowInFolder={onShowInFolder ? () => onShowInFolder(song) : undefined}
         onDelete={onDelete ? () => onDelete(song) : undefined}

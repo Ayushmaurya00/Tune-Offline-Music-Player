@@ -4,8 +4,11 @@ import { Playlist, Song } from '@/types/music';
 interface PlaylistStore {
   playlists: Playlist[];
   likedSongIds: Set<string>;
+  isCreatePlaylistModalOpen: boolean;
 
   // Actions
+  openCreatePlaylistModal: () => void;
+  closeCreatePlaylistModal: () => void;
   createPlaylist: (name: string, description?: string) => Playlist;
   deletePlaylist: (id: string) => void;
   renamePlaylist: (id: string, name: string) => void;
@@ -18,6 +21,14 @@ interface PlaylistStore {
 
 const STORAGE_PLAYLISTS_KEY = 'tune_playlists_v1';
 const STORAGE_LIKES_KEY = 'tune_liked_songs_v1';
+
+function safeSetStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
 
 function loadPersistedPlaylists(): Playlist[] {
   try {
@@ -40,6 +51,10 @@ function loadPersistedLikes(): Set<string> {
 export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
   playlists: loadPersistedPlaylists(),
   likedSongIds: loadPersistedLikes(),
+  isCreatePlaylistModalOpen: false,
+
+  openCreatePlaylistModal: () => set({ isCreatePlaylistModalOpen: true }),
+  closeCreatePlaylistModal: () => set({ isCreatePlaylistModalOpen: false }),
 
   createPlaylist: (name: string, description?: string) => {
     const newPlaylist: Playlist = {
@@ -53,7 +68,7 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
 
     set((state) => {
       const updated = [...state.playlists, newPlaylist];
-      localStorage.setItem(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
+      safeSetStorage(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
       return { playlists: updated };
     });
 
@@ -63,7 +78,7 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
   deletePlaylist: (id: string) => {
     set((state) => {
       const updated = state.playlists.filter((p) => p.id !== id);
-      localStorage.setItem(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
+      safeSetStorage(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
       return { playlists: updated };
     });
   },
@@ -73,7 +88,7 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
       const updated = state.playlists.map((p) =>
         p.id === id ? { ...p, name: name.trim() || p.name, updatedAt: Date.now() } : p
       );
-      localStorage.setItem(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
+      safeSetStorage(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
       return { playlists: updated };
     });
   },
@@ -85,7 +100,7 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
         if (p.songIds.includes(songId)) return p;
         return { ...p, songIds: [...p.songIds, songId], updatedAt: Date.now() };
       });
-      localStorage.setItem(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
+      safeSetStorage(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
       return { playlists: updated };
     });
   },
@@ -96,7 +111,7 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
         if (p.id !== playlistId) return p;
         return { ...p, songIds: p.songIds.filter((id) => id !== songId), updatedAt: Date.now() };
       });
-      localStorage.setItem(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
+      safeSetStorage(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
       return { playlists: updated };
     });
   },
@@ -110,7 +125,7 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
         songIds.splice(newIndex, 0, moved);
         return { ...p, songIds, updatedAt: Date.now() };
       });
-      localStorage.setItem(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
+      safeSetStorage(STORAGE_PLAYLISTS_KEY, JSON.stringify(updated));
       return { playlists: updated };
     });
   },
@@ -123,7 +138,7 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
       } else {
         nextLikes.add(song.id);
       }
-      localStorage.setItem(STORAGE_LIKES_KEY, JSON.stringify(Array.from(nextLikes)));
+      safeSetStorage(STORAGE_LIKES_KEY, JSON.stringify(Array.from(nextLikes)));
       return { likedSongIds: nextLikes };
     });
   },

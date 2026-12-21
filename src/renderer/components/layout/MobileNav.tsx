@@ -28,27 +28,24 @@ export const MobileNav: React.FC<MobileNavProps> = ({
         <span>Library</span>
       </button>
 
-      <div className="flex items-center">
-        <button
-          onClick={() => setActiveView('playlists')}
-          className={`flex flex-col items-center gap-1 py-1 px-2 rounded-lg text-[10px] font-medium transition ${
-            isPlaylistsActive ? 'text-white font-bold' : 'text-tune-textSecondary'
-          }`}
-        >
-          <ListMusic size={19} className="text-white" />
-          <span>Playlists</span>
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenNewPlaylistModal();
-          }}
-          className="p-1 -ml-1 text-white hover:text-tune-accent transition"
-          title="Create New Playlist"
-        >
-          <Plus size={14} className="text-white" />
-        </button>
-      </div>
+      <button
+        onClick={() => setActiveView('playlists')}
+        className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg text-[10px] font-medium transition ${
+          isPlaylistsActive ? 'text-white font-bold' : 'text-tune-textSecondary'
+        }`}
+      >
+        <ListMusic size={19} className="text-white" />
+        <span>Playlists</span>
+      </button>
+
+      <button
+        onClick={onOpenNewPlaylistModal}
+        className="flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg text-[10px] font-medium text-tune-accent hover:text-white transition"
+        title="Create New Playlist"
+      >
+        <Plus size={19} className="text-tune-accent" />
+        <span>New</span>
+      </button>
 
       <button
         onClick={() => setActiveView('folders')}

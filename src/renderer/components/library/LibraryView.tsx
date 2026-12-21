@@ -14,6 +14,7 @@ import { ConfirmModal } from '../shared/ConfirmModal';
 interface LibraryViewProps {
   onScanFolder: (path?: string, showPopup?: boolean) => Promise<void>;
   onSelectFolderDialog: () => Promise<void>;
+  onAddFolderDialog?: () => Promise<void>;
   onSelectFilesDialog: () => Promise<void>;
   onOpenScanSummary: () => void;
   onOpenNewPlaylistModal: () => void;
@@ -22,6 +23,7 @@ interface LibraryViewProps {
 export const LibraryView: React.FC<LibraryViewProps> = ({
   onScanFolder,
   onSelectFolderDialog,
+  onAddFolderDialog,
   onSelectFilesDialog,
   onOpenScanSummary,
   onOpenNewPlaylistModal
@@ -35,6 +37,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
     activeView,
     selectedPlaylistId,
     watchedFolderPath,
+    watchedFolders,
     getFilteredAndSortedSongs,
     removeSong
   } = useLibraryStore();
@@ -160,20 +163,35 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         <div className="md:hidden p-3.5 mx-3 mt-2 rounded-xl bg-tune-elevated/95 border border-tune-border shadow-2xl animate-in slide-in-from-top-2 duration-150 space-y-3 select-none">
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase font-bold text-tune-textMuted tracking-wider">
-              Music Directory
+              Music {watchedFolders.length > 1 ? `Folders (${watchedFolders.length})` : 'Directory'}
             </span>
-            <button
-              onClick={() => {
-                setIsHeaderDropdownOpen(false);
-                onSelectFolderDialog();
-              }}
-              className="text-xs text-tune-accent hover:underline lowercase font-medium"
-            >
-              change folder
-            </button>
+            <div className="flex items-center gap-3">
+              {onAddFolderDialog && (
+                <button
+                  onClick={() => {
+                    setIsHeaderDropdownOpen(false);
+                    onAddFolderDialog();
+                  }}
+                  className="text-xs text-tune-accent hover:underline font-semibold"
+                >
+                  + add folder
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setIsHeaderDropdownOpen(false);
+                  onSelectFolderDialog();
+                }}
+                className="text-xs text-tune-textMuted hover:text-white hover:underline lowercase font-medium"
+              >
+                replace
+              </button>
+            </div>
           </div>
           <p className="text-xs font-mono text-white truncate bg-tune-card/90 px-2.5 py-1.5 rounded-lg border border-tune-border/50">
-            {watchedFolderPath ? watchedFolderPath : 'Downloads'}
+            {watchedFolders.length > 1
+              ? watchedFolders.map((f) => f.split(/[\\/]/).pop() || f).join(', ')
+              : watchedFolderPath || 'Downloads'}
           </p>
 
           <div className="grid grid-cols-2 gap-2 pt-1">

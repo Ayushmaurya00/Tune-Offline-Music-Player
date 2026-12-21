@@ -18,6 +18,7 @@ interface ScanResultModalProps {
   result: ScanResultData | null;
   onPlayAll?: () => void;
   onChangeFolder?: () => void;
+  onAddFolder?: () => void;
   accentColor?: string;
 }
 
@@ -27,6 +28,7 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
   result,
   onPlayAll,
   onChangeFolder,
+  onAddFolder,
   accentColor = '#1db954'
 }) => {
   useEffect(() => {
@@ -170,6 +172,19 @@ export const ScanResultModal: React.FC<ScanResultModalProps> = ({
 
         {/* Footer Actions */}
         <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-tune-border/60">
+          {onAddFolder && (
+            <button
+              onClick={() => {
+                onClose();
+                onAddFolder();
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tune-elevated hover:bg-tune-card text-white text-xs font-semibold border border-tune-border transition active:scale-95"
+            >
+              <Folder size={14} />
+              <span>+ Add Folder</span>
+            </button>
+          )}
+
           {result.totalSongs === 0 && onChangeFolder && (
             <button
               onClick={() => {

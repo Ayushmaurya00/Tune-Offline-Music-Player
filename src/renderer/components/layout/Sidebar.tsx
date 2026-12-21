@@ -10,6 +10,7 @@ interface SidebarProps {
   onOpenNewPlaylistModal: () => void;
   onOpenSpotifyModal: () => void;
   onSelectFolder: () => void;
+  onAddFolder?: () => void;
   onOpenScanSummary?: () => void;
   onOpenShortcuts?: () => void;
 }
@@ -18,11 +19,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenNewPlaylistModal,
   onOpenSpotifyModal,
   onSelectFolder,
+  onAddFolder,
   onOpenScanSummary,
   onOpenShortcuts
 }) => {
   const [playlistToDelete, setPlaylistToDelete] = useState<Playlist | null>(null);
-  const { activeView, selectedPlaylistId, setActiveView, watchedFolderPath, songs } = useLibraryStore();
+  const { activeView, selectedPlaylistId, setActiveView, watchedFolderPath, watchedFolders, songs } = useLibraryStore();
   const { playlists, deletePlaylist } = usePlaylistStore();
 
   return (
@@ -103,16 +105,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             )}
             <button
+              onClick={onAddFolder || onSelectFolder}
+              className="text-[11px] text-tune-accent hover:underline lowercase font-medium"
+              title="Add another music folder"
+            >
+              + add
+            </button>
+            <button
               onClick={onSelectFolder}
               className="text-[11px] text-tune-textMuted hover:text-white lowercase font-normal"
-              title="Change watched directory"
+              title="Replace watched directory"
             >
               change
             </button>
           </div>
         </div>
-        <p className="text-xs text-tune-textSecondary truncate font-mono" title={watchedFolderPath}>
-          {watchedFolderPath ? watchedFolderPath.split('\\').pop() || watchedFolderPath : 'Downloads'}
+        <p className="text-xs text-tune-textSecondary truncate font-mono" title={watchedFolders.join(', ')}>
+          {watchedFolders.length > 1
+            ? `${watchedFolders.length} folders`
+            : watchedFolderPath
+            ? watchedFolderPath.split(/[\\/]/).pop() || watchedFolderPath
+            : 'Downloads'}
         </p>
       </div>
 
@@ -183,11 +196,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Open Custom Folder Button & Pro Shortcuts */}
       <div className="p-3 border-t border-tune-border space-y-2">
         <button
-          onClick={onSelectFolder}
+          onClick={onAddFolder || onSelectFolder}
           className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-tune-elevated hover:bg-tune-card text-xs font-medium text-tune-textSecondary hover:text-white border border-tune-border transition"
         >
           <FolderOpen size={15} className="text-white" />
-          <span>Scan Custom Folder</span>
+          <span>Add Music Folder</span>
         </button>
 
         {onOpenShortcuts && (
