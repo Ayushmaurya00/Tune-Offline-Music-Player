@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, ListMusic, Plus, FolderTree, Heart, FolderDown } from 'lucide-react';
+import { Home, ListMusic, Plus, Heart, FolderDown } from 'lucide-react';
 import { useLibraryStore } from '../../store/libraryStore';
 
 interface MobileNavProps {
@@ -45,16 +45,6 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       >
         <Plus size={19} className="text-tune-accent" />
         <span>New</span>
-      </button>
-
-      <button
-        onClick={() => setActiveView('folders')}
-        className={`flex flex-col items-center gap-1 py-1 px-3 rounded-lg text-[10px] font-medium transition ${
-          activeView === 'folders' ? 'text-white font-bold' : 'text-tune-textSecondary'
-        }`}
-      >
-        <FolderTree size={19} className="text-white" />
-        <span>Folders</span>
       </button>
 
       <button
